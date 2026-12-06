@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
-import { auth } from "@/lib/auth"
+import { requireWriteSession } from "@/lib/auth/guards"
 import { createListingSchema } from "@/lib/validators"
 import { generateSlug } from "@/lib/utils"
 
@@ -58,8 +58,10 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await auth()
-  if (!session?.user?.clinicId) {
+  const { session, response } = await requireWriteSession()
+  if (response) return response
+  // Admin sem clínica não cria anúncio por esta rota (precisa de um dono).
+  if (!session.user.clinicId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 

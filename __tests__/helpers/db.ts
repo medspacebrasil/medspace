@@ -10,13 +10,20 @@ export function createMockPrisma() {
      */
     $transaction: vi.fn(),
     user: {
-      findUnique: vi.fn(),
+      // Padrão: usuário ativo (rotas de escrita reconferem blockedAt no banco).
+      // Teste de conta bloqueada sobrescreve com { blockedAt: new Date() }.
+      findUnique: vi.fn().mockResolvedValue({ blockedAt: null }),
+      findFirst: vi.fn(),
       findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
       upsert: vi.fn(),
       count: vi.fn(),
+    },
+    passwordResetToken: {
+      create: vi.fn(),
+      deleteMany: vi.fn(),
     },
     clinic: {
       findUnique: vi.fn(),

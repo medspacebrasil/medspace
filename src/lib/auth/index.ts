@@ -42,8 +42,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         )
         if (!byEmail.success) return null
 
-        const user = await prisma.user.findUnique({
-          where: { email: parsed.data.email },
+        const user = await prisma.user.findFirst({
+          // Insensível a caixa: contas antigas podem ter e-mail gravado com
+          // maiúsculas; as novas são gravadas em minúsculas.
+          where: { email: { equals: parsed.data.email, mode: "insensitive" } },
           include: { clinic: true },
         })
 

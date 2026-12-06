@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 
@@ -23,4 +24,39 @@ export async function getActiveClinicSession() {
   if (!user || user.blockedAt) return null
 
   return session
+}
+
+/**
+ * Sessão para rotas /api de escrita: aceita clínica OU admin, e re-valida o
+ * usuário no banco (bloqueio vale na hora, como em getActiveClinicSession).
+ * Retorna `{ session }` ou `{ response }` pronta (401 sem sessão, 403 se a
+ * conta foi bloqueada ou removida).
+ */
+export async function requireWriteSession() {
+  const session = await auth()
+  const isAdmin = session?.user?.role === "ADMIN"
+  if (!session?.user?.id || (!isAdmin && !session.user.clinicId)) {
+    return {
+      session: null,
+      response: NextResponse.json(
+        { error: "Sessão expirada. Faça login novamente." },
+        { status: 401 }
+      ),
+    }
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { blockedAt: true },
+  })
+  if (!user || user.blockedAt) {
+    return {
+      session: null,
+      response: NextResponse.json(
+        { error: "Conta bloqueada ou inexistente." },
+        { status: 403 }
+      ),
+    }
+  }
+  return { session, response: null }
 }

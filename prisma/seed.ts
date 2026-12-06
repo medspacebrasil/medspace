@@ -1,6 +1,9 @@
 import { PrismaClient } from "@prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { hash } from "bcryptjs"
+import { assertSeedAllowed } from "./seed-guard"
+
+assertSeedAllowed()
 
 const connectionString = process.env.DATABASE_URL ?? process.env.DIRECT_URL
 if (!connectionString) {

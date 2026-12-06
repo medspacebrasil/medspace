@@ -1,7 +1,6 @@
 "use server"
 
 import { randomBytes, createHash } from "crypto"
-import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { isRedirectError } from "next/dist/client/components/redirect-error"
 import { hash } from "bcryptjs"
@@ -27,12 +26,13 @@ function hashToken(raw: string): string {
   return createHash("sha256").update(raw).digest("hex")
 }
 
-async function baseUrl(): Promise<string> {
-  if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL
-  const h = await headers()
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000"
-  const proto = h.get("x-forwarded-proto") ?? "https"
-  return `${proto}://${host}`
+// Nunca derive o host de headers da requisição (Host/X-Forwarded-Host são
+// controláveis pelo atacante e envenenariam o link do e-mail de reset).
+const FALLBACK_APP_URL = "https://medspacebrasil.com.br"
+
+function baseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim()
+  return (configured || FALLBACK_APP_URL).replace(/\/+$/, "")
 }
 
 /**
@@ -65,7 +65,9 @@ export async function requestPasswordReset(
     return { success: true }
   }
 
-  const user = await prisma.user.findUnique({ where: { email } })
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+  })
   if (user) {
     // Limpa apenas tokens EXPIRADOS (higiene). NÃO apagamos tokens válidos:
     // se apagássemos, um atacante poderia disparar resets repetidos para
@@ -82,7 +84,7 @@ export async function requestPasswordReset(
         expiresAt: new Date(Date.now() + TOKEN_TTL_MS),
       },
     })
-    const resetUrl = `${await baseUrl()}/redefinir-senha?token=${rawToken}`
+    const resetUrl = `${baseUrl()}/redefinir-senha?token=${rawToken}`
     try {
       await sendPasswordResetEmail(user.email, resetUrl)
     } catch (error) {

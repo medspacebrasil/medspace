@@ -54,7 +54,7 @@ export const createEducationSchema = z
     investment: z.string().max(120, "Texto muito longo").optional(),
     whatsapp: whatsappSchema,
     externalLink: z
-      .url("Link inválido (inclua https://)")
+      .url({ protocol: /^https?$/, error: "Link inválido (use http:// ou https://)" })
       .max(300, "Link muito longo")
       .optional(),
   })
@@ -96,7 +96,7 @@ export const updateEducationSchema = z
     investment: z.string().max(120, "Texto muito longo").optional(),
     whatsapp: whatsappSchema.optional(),
     externalLink: z
-      .url("Link inválido. Use o endereço completo, começando com https://")
+      .url({ protocol: /^https?$/, error: "Link inválido. Use o endereço completo, começando com https://" })
       .max(300, "Link muito longo")
       .optional(),
   })

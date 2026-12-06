@@ -4,6 +4,25 @@ Registro dos bugs corrigidos e do teste que impede cada um de voltar. Ver skill 
 
 ## Blindados com teste
 
+### Correcoes da revisao de seguranca (06/12/2026)
+Testes em `__tests__/integration/seguranca/`. Todos FALHAM com o codigo antigo (provado numa copia
+com os arquivos de `HEAD`: 26 dos 34 casos caem) e passam com a correcao.
+- **XSS por `javascript:` em `externalLink`** (`validators/education.ts`, create e update): agora so
+  `http`/`https` (`education-link.test.ts`). A pagina `educacao-medica/page.tsx` tambem so renderiza o
+  href se comecar com http(s) (defesa em profundidade; **sem teste** da pagina, e componente de servidor).
+- **Conta bloqueada escrevia pelas rotas /api**: `upload`, `images/[id]`, `images/cover`, `anuncios` e
+  `anuncios/[id]` usam `requireWriteSession()` (`lib/auth/guards.ts`): 401 sem sessao, 403 se
+  `blockedAt` ou usuario removido, aceita ADMIN nas rotas de imagem. `DELETE /api/anuncios/[id]` agora
+  chama `cancelarPedidosPendentes` antes do delete (`rotas-bloqueio.test.ts`).
+- **Reset de senha por Host header** (`recuperar-senha/actions.ts`): link usa so `NEXT_PUBLIC_APP_URL`,
+  com fallback constante `https://medspacebrasil.com.br`; nunca headers (`email-e-reset.test.ts`).
+- **Seed com senha padrao**: `prisma/seed-guard.ts` recusa `NODE_ENV`/`VERCEL_ENV` = production
+  (`seed-guard.test.ts`).
+- **E-mail com caixa diferente**: cadastro grava em minusculas e checa duplicidade, login e reset buscam
+  com `mode: "insensitive"` (cobre contas antigas gravadas com maiuscula, sem migration)
+  (`email-e-reset.test.ts`, `login-email.test.ts`).
+- `createMockPrisma` agora devolve `{ blockedAt: null }` em `user.findUnique` por padrao.
+
 ### Galeria do anúncio mostrava só 5 fotos e não ampliava (20/10/2026)
 - **Sintoma (relato da Cejana):** anunciante envia até 10 fotos, mas só algumas
   aparecem; e não havia como ver a foto em tamanho maior.

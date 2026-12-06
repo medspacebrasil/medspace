@@ -69,7 +69,6 @@ export async function registerClinic(
   }
 
   const {
-    email,
     password,
     name,
     advertiserType,
@@ -81,8 +80,12 @@ export async function registerClinic(
     neighborhood,
     marketingOptIn,
   } = parsed.data
+  const email = parsed.data.email.trim().toLowerCase()
 
-  const existing = await prisma.user.findUnique({ where: { email } })
+  const existing = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+    select: { id: true },
+  })
   if (existing) {
     return {
       success: false,

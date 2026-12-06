@@ -17,6 +17,7 @@ vi.mock("@/lib/db", () => ({
   ),
 }))
 
+vi.mock("@/lib/billing/orders", () => ({ cancelarPedidosPendentes: vi.fn() }))
 vi.mock("@/lib/auth", () => ({
   auth: (...args: unknown[]) => mockAuthFn(...args),
 }))

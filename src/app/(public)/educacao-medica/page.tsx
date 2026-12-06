@@ -402,7 +402,7 @@ export default async function EducacaoMedicaPage({ searchParams }: PageProps) {
                       <p className="mt-3 text-xs text-muted-foreground">
                         {listing.clinic.name}
                       </p>
-                      {listing.externalLink && (
+                      {listing.externalLink && /^https?:\/\//i.test(listing.externalLink) && (
                         <a
                           href={listing.externalLink}
                           target="_blank"

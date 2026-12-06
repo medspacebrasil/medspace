@@ -1,15 +1,12 @@
 import { NextResponse } from "next/server"
 import { revalidateTag } from "next/cache"
-import { auth } from "@/lib/auth"
+import { requireWriteSession } from "@/lib/auth/guards"
 import { prisma } from "@/lib/db"
 
 export async function POST(request: Request) {
-  const session = await auth()
-  const isAdmin = session?.user?.role === "ADMIN"
-
-  if (!session?.user || (!isAdmin && !session.user.clinicId)) {
-    return NextResponse.json({ error: "Sessão expirada. Faça login novamente." }, { status: 401 })
-  }
+  const { session, response } = await requireWriteSession()
+  if (response) return response
+  const isAdmin = session.user.role === "ADMIN"
 
   const { imageId } = (await request.json()) as { imageId?: string }
   if (!imageId) {

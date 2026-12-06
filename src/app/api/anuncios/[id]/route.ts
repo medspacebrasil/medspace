@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
-import { auth } from "@/lib/auth"
+import { requireWriteSession } from "@/lib/auth/guards"
+import { cancelarPedidosPendentes } from "@/lib/billing/orders"
 import { updateListingSchema } from "@/lib/validators"
 
 interface RouteContext {
@@ -32,8 +33,9 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function PUT(request: Request, context: RouteContext) {
-  const session = await auth()
-  if (!session?.user?.clinicId) {
+  const { session, response } = await requireWriteSession()
+  if (response) return response
+  if (!session.user.clinicId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
@@ -106,8 +108,9 @@ export async function PUT(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
-  const session = await auth()
-  if (!session?.user?.clinicId) {
+  const { session, response } = await requireWriteSession()
+  if (response) return response
+  if (!session.user.clinicId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
@@ -126,6 +129,9 @@ export async function DELETE(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
+  // Antes do delete: depois dele o pedido perde o vínculo e a cobrança
+  // continuaria pagável no Asaas (mesmo comportamento da action deleteListing).
+  await cancelarPedidosPendentes({ listingId: id })
   await prisma.listing.delete({ where: { id } })
 
   return new NextResponse(null, { status: 204 })
