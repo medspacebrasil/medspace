@@ -2,7 +2,34 @@
 
 Registro dos bugs corrigidos e do teste que impede cada um de voltar. Ver skill `/regressao`.
 
+Suite inteira num comando: `./testar.sh` (tsc + vitest sem paralelismo; 355 testes em 08/12/2026).
+
 ## Blindados com teste
+
+### Copias que tinham sobrado (levantamento de 08/12/2026)
+- **Excluir aparelho/educacao deixava a cobranca pagavel no Asaas**: a correcao de 06/12 pos
+  `cancelarPedidosPendentes` antes do delete em `deleteListing` e no `DELETE /api/anuncios/[id]`,
+  mas `deleteEquipment` e `deleteEducation` (que tambem passam pela cobranca) ficaram sem. Teste
+  `__tests__/integration/seguranca/excluir-cancela-pedidos.test.ts` (as 3 actions). Falhou com o
+  codigo de antes (2 de 6) e, numa copia de `deleteListing` sem a linha, pega a sala tambem.
+- **IDs de taxonomia obsoletos/duplicados nas rotas /api/anuncios** (copia do bug de 29/07,
+  `cd1f5a1`): POST e PUT gravavam os IDs crus (P2002/P2003 viravam 500). Agora usam
+  `validSpecialtyIds`/`validEquipmentIds` como o painel e o admin.
+- **PUT parcial em /api/anuncios/[id] apagava dados**: `updateListingSchema` (`.partial()`) ainda
+  injeta os defaults (`specialtyIds: []`, `equipmentIds: []`, `state: ""`, `allSpecialties` e
+  `requiresRqe` false); um PUT so com o titulo apagava especialidades, equipamentos e estado. A rota
+  grava so as chaves que vieram no corpo. Hoje nenhuma tela usa essa rota (so chamada direta).
+  Teste das duas: `__tests__/integration/regressao/api-anuncios-taxonomia.test.ts` (3 de 3 falhavam).
+
+### Bugs antigos que nao tinham teste (blindados em 08/12/2026)
+Cada teste foi rodado contra uma copia do codigo de antes da correcao (no scratchpad) e falhou.
+- **Travessao em texto visivel** (pedido da cliente em 11/08 e 01/09, `96a32f5`) e **Google Ads na
+  conta certa** AW-18151653017 (`d887754`): `__tests__/unit/texto/regressao-texto.test.ts` le todo
+  `src/` com o parser do TypeScript (texto de JSX e strings; comentario e console.* nao contam).
+- **Auto-login depois do cadastro tratado como falha** (`04a0a6d`) e **formulario volta preenchido
+  sem a senha** (`850b9e7`): `__tests__/integration/regressao/cadastro-e-formularios.test.ts`.
+- **Middleware decodificava o JWE e mandava logado para o login** (`997ff78`):
+  `__tests__/integration/regressao/middleware.test.ts`.
 
 ### Correcoes da revisao de seguranca (06/12/2026)
 Testes em `__tests__/integration/seguranca/`. Todos FALHAM com o codigo antigo (provado numa copia
@@ -64,3 +91,13 @@ com os arquivos de `HEAD`: 26 dos 34 casos caem) e passam com a correcao.
   processos por falta de memória quando a máquina está sob carga (swap cheio). Use
   `npx vitest run --no-file-parallelism` para um resultado estável; arquivos isolados
   rodam normal.
+
+## Sem teste ainda (levantamento de 08/12/2026)
+Correcoes do `git log` que seguem sem teste proprio, com o motivo:
+- `d6d8450` revalidateTag com perfil (Next 16): coberto pelo `tsc --noEmit` do `./testar.sh`.
+- `90bd3e1` excluir foto apaga do storage, `9164b23` admin sobe foto e capa em qualquer anuncio:
+  rotas de imagem so tem teste de bloqueio (`rotas-bloqueio.test.ts`); falta o caminho feliz.
+- `98fb5d1` admin edita aparelho (era 404), `7537466` estado preservado ao editar anuncio,
+  `5943148` cadastro contado uma vez no Analytics (WelcomeModal): pagina/componente, so E2E.
+- `3e80f32`, `35664e8`, `dbe5c7f` (textos de planos, gratuidade, correcoes de junho) e as
+  correcoes visuais de abril (logo, menu): texto e visual, sem teste automatico.
