@@ -6,6 +6,7 @@ import { isRedirectError } from "next/dist/client/components/redirect-error"
 import { auth } from "@/lib/auth"
 import { getActiveClinicSession } from "@/lib/auth/guards"
 import { prisma } from "@/lib/db"
+import { cancelarPedidosPendentes } from "@/lib/billing/orders"
 import { createEducationSchema, updateEducationSchema } from "@/lib/validators"
 import { generateSlug } from "@/lib/utils"
 import { echoFormValues } from "@/lib/form-values"
@@ -202,6 +203,9 @@ export async function deleteEducation(formData: FormData): Promise<void> {
     throw new Error("Anúncio não encontrado")
   }
 
+  // Antes do delete: depois dele o pedido perde o vínculo (SetNull) e a
+  // cobrança continuaria pagável no Asaas (mesma regra de deleteListing).
+  await cancelarPedidosPendentes({ listingId: id })
   await prisma.listing.delete({ where: { id } })
   revalidatePath("/painel")
   revalidatePath("/educacao-medica")
