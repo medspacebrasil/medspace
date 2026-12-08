@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db"
 import { requireWriteSession } from "@/lib/auth/guards"
 import { createListingSchema } from "@/lib/validators"
 import { generateSlug } from "@/lib/utils"
+import { validSpecialtyIds, validEquipmentIds } from "@/lib/listing-taxonomy"
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
@@ -77,6 +78,10 @@ export async function POST(request: Request) {
     }
 
     const { specialtyIds, equipmentIds, ...data } = parsed.data
+    // ID duplicado ou que saiu da taxonomia derrubava o salvar inteiro
+    // (P2002/P2003). Mesma limpeza do painel e do admin.
+    const specIds = data.allSpecialties ? [] : await validSpecialtyIds(specialtyIds)
+    const eqIds = await validEquipmentIds(equipmentIds)
 
     // Generate unique slug with random suffix to avoid race conditions
     const baseSlug = generateSlug(data.title)
@@ -92,10 +97,10 @@ export async function POST(request: Request) {
         slug,
         clinicId: session.user.clinicId,
         specialties: {
-          create: specialtyIds.map((id) => ({ specialtyId: id })),
+          create: specIds.map((id) => ({ specialtyId: id })),
         },
         equipment: {
-          create: equipmentIds.map((id) => ({ equipmentId: id })),
+          create: eqIds.map((id) => ({ equipmentId: id })),
         },
       },
       include: {

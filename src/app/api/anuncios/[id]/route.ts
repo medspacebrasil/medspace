@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db"
 import { requireWriteSession } from "@/lib/auth/guards"
 import { cancelarPedidosPendentes } from "@/lib/billing/orders"
 import { updateListingSchema } from "@/lib/validators"
+import { validSpecialtyIds, validEquipmentIds } from "@/lib/listing-taxonomy"
 
 interface RouteContext {
   params: Promise<{ id: string }>
@@ -66,7 +67,18 @@ export async function PUT(request: Request, context: RouteContext) {
       )
     }
 
-    const { specialtyIds, equipmentIds, ...data } = parsed.data
+    // .partial() ainda injeta os defaults do schema ([], "", false): sem este
+    // filtro um PUT so com o titulo apagava especialidades, equipamentos,
+    // estado, "todas as especialidades" e RQE. Vale so o que veio no corpo.
+    const enviados = new Set(
+      body && typeof body === "object" ? Object.keys(body as Record<string, unknown>) : []
+    )
+    const parcial = Object.fromEntries(
+      Object.entries(parsed.data).filter(([k]) => enviados.has(k))
+    ) as typeof parsed.data
+    const { specialtyIds, equipmentIds, ...data } = parcial
+    const specIds = specialtyIds ? await validSpecialtyIds(specialtyIds) : undefined
+    const eqIds = equipmentIds ? await validEquipmentIds(equipmentIds) : undefined
 
     // Anti bait-and-switch: edição do DONO em anúncio aprovado volta à
     // revisão. Inclui AWAITING_PAYMENT e EXPIRED: sem isso, editar depois da
@@ -82,16 +94,16 @@ export async function PUT(request: Request, context: RouteContext) {
       data: {
         ...data,
         ...reReview,
-        ...(specialtyIds && {
+        ...(specIds && {
           specialties: {
             deleteMany: {},
-            create: specialtyIds.map((sid) => ({ specialtyId: sid })),
+            create: specIds.map((sid) => ({ specialtyId: sid })),
           },
         }),
-        ...(equipmentIds && {
+        ...(eqIds && {
           equipment: {
             deleteMany: {},
-            create: equipmentIds.map((eid) => ({ equipmentId: eid })),
+            create: eqIds.map((eid) => ({ equipmentId: eid })),
           },
         }),
       },

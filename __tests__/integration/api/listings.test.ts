@@ -152,6 +152,8 @@ describe("POST /api/anuncios", () => {
 
   it("creates listing with valid data", async () => {
     mockPrisma.listing.findUnique.mockResolvedValue(null) // no slug collision
+    // A rota filtra os IDs pela taxonomia existente (validSpecialtyIds).
+    mockPrisma.specialty.findMany.mockResolvedValue([{ id: "spec-1" }])
     mockPrisma.listing.create.mockResolvedValue({
       id: "new-listing",
       title: "Consultório Teste Centro",
